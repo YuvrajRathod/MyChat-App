@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "setup": "npm ci --prefix server && npm ci --prefix socket && npm ci --prefix client --legacy-peer-deps",
+    "setup": "npm ci --prefix server && npm ci --prefix socket && npm ci --prefix client",
     "build": "node client/build.cjs",
     "start": "npm run build && node server/index.js",
     "test:live": "node tests/live.mjs",

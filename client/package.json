@@ -1,47 +1,25 @@
 {
-  "name": "client",
-  "version": "0.1.0",
+  "name": "mychat-client",
+  "version": "2.0.0",
   "private": true,
   "dependencies": {
-    "@emotion/react": "^11.11.1",
-    "@emotion/styled": "^11.11.0",
-    "@mui/icons-material": "^5.14.8",
-    "@mui/material": "^5.14.8",
-    "@react-oauth/google": "^0.11.1",
-    "@testing-library/jest-dom": "^5.17.0",
-    "@testing-library/react": "^13.4.0",
-    "@testing-library/user-event": "^13.5.0",
-    "axios": "^1.5.0",
-    "jwt-decode": "^3.1.2",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "react-emoji-picker": "^1.0.13",
-    "react-scripts": "^5.0.1",
-    "socket.io-client": "^4.7.2",
-    "web-vitals": "^2.1.4"
+    "react": "18.2.0",
+    "react-dom": "18.2.0",
+    "socket.io-client": "4.7.2",
+    "@react-oauth/google": "0.11.1",
+    "@mui/icons-material": "5.14.8",
+    "@mui/material": "5.14.8",
+    "@emotion/react": "11.11.1",
+    "@emotion/styled": "11.11.0"
   },
-  "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject"
-  },
-  "eslintConfig": {
-    "extends": [
-      "react-app",
-      "react-app/jest"
-    ]
-  },
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
+  "devDependencies": {
+    "@babel/core": "7.22.17",
+    "@babel/preset-react": "7.22.15",
+    "@babel/plugin-transform-modules-commonjs": "7.23.0",
+    "babel-loader": "8.3.0",
+    "webpack": "5.89.0",
+    "terser-webpack-plugin": "5.3.9",
+    "jsdom": "16.7.0",
+    "postcss": "8.4.31"
   }
 }

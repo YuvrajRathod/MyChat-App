@@ -4,7 +4,7 @@ MyChat is a local messaging app with Google sign-in, direct and group conversati
 
 ## Local setup
 
-Use Node.js 22 or newer and a running MongoDB instance on port 27017. Run these commands from an independent checkout of the `mychat-v2` branch. Skip setup if this workspace already links to installed dependencies.
+Use Node.js 22 or newer and a running MongoDB instance on port 27017. Run these commands from an independent checkout of the `mychat-v2` branch. Skip setup if dependencies are already installed.
 
 ```sh
 npm run setup
