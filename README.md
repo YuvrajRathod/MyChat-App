@@ -2,6 +2,12 @@
 
 MyChat is a local messaging app with Google sign-in, direct and group conversations, voice notes, file sharing and one-to-one WebRTC calls. React, Express and Socket.IO share one origin. MongoDB stores accounts, sessions, room membership, messages and attachments in `mychat_v2`.
 
+## One-click startup on macOS
+
+After initial setup, double-click `Run-MyChat.command` in the project folder. It checks MongoDB, starts missing local services, builds the browser client when needed and opens [MyChat](http://localhost:3001). Keep the Terminal window open. Control+C stops services started by this launcher. Running it again reuses the existing app.
+
+Local AI is optional. Follow the AI setup below before using those features. The separate launchers remain available for starting individual services or restarting the backend.
+
 ## Local setup
 
 Use Node.js 22 or newer and a running MongoDB instance on port 27017. Run these commands from an independent checkout of the `mychat-v2` branch. Skip setup if dependencies are already installed.

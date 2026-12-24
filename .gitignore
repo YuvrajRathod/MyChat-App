@@ -11,3 +11,4 @@ preview.html
 __pycache__/
 .env.*
 !.env.example
+.idea/
