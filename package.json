@@ -1,5 +1,15 @@
 {
-  "dependencies": {
-    "multer": "^1.4.5-lts.1"
+  "name": "mychat-local",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "npm ci --prefix server && npm ci --prefix socket && npm ci --prefix client --legacy-peer-deps",
+    "build": "node client/build.cjs",
+    "start": "npm run build && node server/index.js",
+    "test:live": "node tests/live.mjs",
+    "test": "npm run build && node --test tests/*.test.*",
+    "ai:setup": "node server/models.js",
+    "test:ai": "node tests/models.mjs",
+    "test:screens": "npm run build && node tests/screens.mjs"
   }
 }

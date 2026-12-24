@@ -1,18 +1,29 @@
-import express from 'express';
-import cors from 'cors';
-import bodyParser from 'body-parser';
-import Connection from './database/db.js';
-import Route from './routes/route.js';
-
-const app = express();
-
-app.use(cors());
-app.use(bodyParser.json({ extended: true }));
-app.use(bodyParser.urlencoded({ extended: true }));
-app.use('/', Route);
-
-Connection();
-const PORT = 8000;
-app.listen(PORT, () => console.log(`Server is running successfully on PORT ${PORT}`));
-
-
+import 'dotenv/config';
+import { prepareGoogleKeys } from './google-keys.js';
+import { MongoClient } from 'mongodb';
+import { createApp } from './app.js';
+try {
+  const mongo = await MongoClient.connect(
+    process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/mychat_v2',
+    { serverSelectionTimeoutMS: 5000 },
+  );
+  const db = mongo.db();
+  const { http, origin, port } = await createApp(db);
+  http.on('error', (err) => {
+    console.error(err.message);
+    process.exit(1);
+  });
+  function preload() {
+    prepareGoogleKeys()
+      .then(({ until }) => {
+        console.log('Google verification ready until', new Date(until).toISOString());
+        setTimeout(preload, Math.max(1000, until - Date.now() + 10)).unref();
+      })
+      .catch(() => setTimeout(preload, 60000).unref());
+  }
+  preload();
+  http.listen(port, '127.0.0.1', () => console.log('MyChat ready at ' + origin));
+} catch (err) {
+  console.error('MyChat startup failed. Check MongoDB and your local configuration.', err.message);
+  process.exit(1);
+}

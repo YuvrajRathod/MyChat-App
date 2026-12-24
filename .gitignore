@@ -1,4 +1,13 @@
-/node_modules
-/.vscode
-/data (1) mychat.txt
-/ZStart
+node_modules/
+.env
+.DS_Store
+node_modules
+
+public/app.js
+public/index.html
+preview.html
+
+.local/
+__pycache__/
+.env.*
+!.env.example
