@@ -73,6 +73,17 @@ try {
   await action(1, { op: 'forward', room: group, id: msg._id, nonce: randomUUID() });
   assert.equal((await req(2, 'history?room=' + group))[0].text, msg.text);
   console.log('PASS file transfer, group forwarding');
+  if (process.env.TEST_VOICE === '1') {
+    for (const ext of ['webm', 'mp4']) {
+      const bytes = await readFile('.local/speech-test.' + ext);
+      const note = await req(0, 'upload?room=' + room + '&name=note.' + ext, bytes);
+      await action(0, { op: 'send', room, file: note._id, nonce: randomUUID() });
+      await assert.rejects(req(2, 'transcribe/' + note._id, {}), /403/);
+      const text = await req(1, 'transcribe/' + note._id, {});
+      assert.match(text, /fellow Americans/i);
+      console.log('PASS authorized voice transcription', ext);
+    }
+  }
   const history = 'history?room=' + room;
   await assert.rejects(req(2, history), /403/);
   await assert.rejects(req(2, 'media/' + file._id), /403/);

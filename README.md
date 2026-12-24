@@ -50,3 +50,5 @@ The defaults use Ollama on loopback port 11434 and local transcription on port 8
 ## Before deployment
 
 This version binds to loopback. It does not import the original database. All registered accounts appear in New chat. Messages and attachments are not end-to-end encrypted. Before hosting, review access controls, retention and upload limits, configure HTTPS and secure session cookies, add the production Google origin, configure TURN for cross-network calls and keep model services private. No deployment is included.
+
+For the optional voice integration check, place WebM and MP4 versions of the OpenAI Whisper JFK test clip in `.local/speech-test.webm` and `.local/speech-test.mp4`. Start the voice service, then run `TEST_VOICE=1 npm run test:live`. The test checks transcription through the authenticated upload route and rejects requests from a non-member.

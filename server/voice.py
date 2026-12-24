@@ -2,6 +2,8 @@
 from pathlib import Path
 from threading import Lock
 
+import av
+import numpy as np
 import uvicorn
 from faster_whisper import WhisperModel
 from starlette.applications import Starlette
@@ -18,7 +20,23 @@ busy = Lock()
 
 def recognize(file):
     with busy:
-        segments, _ = model.transcribe(file, beam_size=1, vad_filter=True)
+        # Decode the browser container once, with a limit on decompressed audio.
+        converter = av.AudioResampler(format="fltp", layout="mono", rate=16000)
+        chunks = []
+        size = 0
+        with av.open(file, mode="r") as source:
+            if not source.streams.audio:
+                raise ValueError("Missing audio track")
+            for frame in source.decode(audio=0):
+                for out in converter.resample(frame):
+                    size += out.samples
+                    if size > 125 * 16000:
+                        raise ValueError("Voice note too long")
+                    chunks.append(out.to_ndarray().ravel())
+            chunks.extend(out.to_ndarray().ravel() for out in converter.resample(None))
+        if not chunks:
+            return ""
+        segments, _ = model.transcribe(np.concatenate(chunks), beam_size=1, vad_filter=True)
         return " ".join(segment.text.strip() for segment in segments).strip()
 
 
