@@ -21,7 +21,7 @@
     try {
       await new Promise((resolve) => {
         frame.onload = resolve;
-        frame.src = '/preview.html?width=' + width;
+        frame.src = '/demo?width=' + width;
       });
       await wait();
       const doc = frame.contentDocument;

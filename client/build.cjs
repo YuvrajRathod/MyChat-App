@@ -36,19 +36,6 @@ webpack(
       '</style><div id="root"></div><script src="app.js"></script></html>';
     const canonical = `<script>if(location.hostname==='localhost'&&['3000','3002'].includes(location.port)){location.replace('http://localhost:3001/'+(new URLSearchParams(location.search).get('signin')==='browser'?'?signin=browser':''))}</script>`;
     fs.writeFileSync(path.join(output, 'index.html'), html.replace('<title>', canonical + '<title>'));
-    const logo =
-      'data:image/png;base64,' + fs.readFileSync(path.join(output, 'logo.png')).toString('base64');
-    fs.writeFileSync(
-      path.join(output, '../preview.html'),
-      html.replace(
-        '<script src="app.js">',
-        () =>
-          '<script>window.preview=true;window.brand="' +
-          logo +
-          '";' +
-          read('app.js').replace(/<\/script/gi, '<\\/script'),
-      ),
-    );
-    console.log('Built browser client and standalone preview');
+    console.log('Built browser client');
   },
 );

@@ -6,7 +6,7 @@ MyChat is a local messaging app with Google sign-in, direct and group conversati
 
 After initial setup, double-click `Run-MyChat.command` in the project folder. It checks MongoDB, starts missing local services, builds the browser client when needed and opens [MyChat](http://localhost:3001). Keep the Terminal window open. Control+C stops services started by this launcher. Running it again reuses the existing app.
 
-Local AI is optional. Follow the AI setup below before using those features. The separate launchers remain available for starting individual services or restarting the backend.
+Local AI is optional. Follow the AI setup below before using those features. To rebuild and restart the verified chat server, run `./Run-MyChat.command --restart` in the project directory.
 
 ## Local setup
 
@@ -18,7 +18,7 @@ cp -n .env.example .env
 npm start
 ```
 
-Open [MyChat](http://localhost:3001). On macOS, double-click `Start-MyChat.command` to start the app or reopen a running instance. To activate backend updates, double-click `Restart-MyChat.command`. It checks the existing listener, builds the client and restarts the app on port 3001. Keep its Terminal window open. Press Control+C to stop a server you started. For a frontend-only demo run `npm run build`, open `preview.html` and select **Try the interactive demo**.
+Open [MyChat](http://localhost:3001). Select **Try the interactive demo** for sample conversations. Browser tests generate their preview in memory.
 
 The default Google web client belongs to the original project. For a separate installation set `GOOGLE_CLIENT_ID` to your own web client ID in `.env`. Register the exact JavaScript origin `http://localhost:3001`. Changing the port or hostname changes the origin. Google login needs internet access. The server refreshes public verification keys before expiry and retries temporary failures. It rejects expired keys. On macOS, startup checks for older MyChat processes on ports 3000 and 3002. Only verified local MyChat instances are stopped.
 
@@ -35,11 +35,11 @@ Open **Settings → Switch account** to select a saved account or sign in with a
 
 ## Optional local AI
 
-Install Ollama or use the workspace copy under `.local/ollama`. On macOS, open `Start-AI.command` in a separate Terminal window. It starts local services when available and downloads missing Ollama models. The initial download is approximately 2.3 GB. With an existing Ollama server, run `npm run ai:setup` instead. Retry the command after a network interruption.
+Install Ollama or use the workspace copy under `.local/ollama`. On macOS, double-click `Run-MyChat.command`. It starts local services when available and downloads missing Ollama models. The initial download is approximately 2.3 GB. With an existing Ollama server, run `npm run ai:setup` instead. Retry the command after a network interruption.
 
 Use the sparkle button in a conversation. **Assistant** and **Grammar** send only the prompt or draft. **Summary**, **Reply**, **Translate** and **Semantic search** use up to the latest 50 loaded text messages matching the current view. The language model receives at most the last 12,000 transcript characters. Review suggestions before sending. Search ranks up to five matches. The assistant is single-turn.
 
-Voice transcription is optional. With uv and Python 3.12, run the following once to install Faster Whisper and the multilingual tiny model. Relaunch the AI helper or run the second command in its own terminal.
+Voice transcription is optional. With uv and Python 3.12, run the following once to install Faster Whisper and the multilingual tiny model. Relaunch MyChat or run the second command in its own terminal.
 
 ```sh
 sh server/setup-voice.sh

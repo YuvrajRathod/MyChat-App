@@ -1,10 +1,10 @@
 const { JSDOM } = require('../client/node_modules/jsdom');
-const fs = require('node:fs'),
+const preview = require('./preview.cjs'),
   assert = require('node:assert/strict'),
   test = require('node:test');
 const wait = () => new Promise((r) => setTimeout(r, 45));
 test('demo login, theme, compose, reply, edit, delete, preferences and groups', async () => {
-  const dom = new JSDOM(fs.readFileSync('preview.html', 'utf8'), {
+  const dom = new JSDOM(preview(), {
     url: 'http://localhost:3001/',
     runScripts: 'dangerously',
     pretendToBeVisual: true,
