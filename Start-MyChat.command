@@ -15,7 +15,7 @@ if lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null; then
   echo "Port $port is busy. Check your running instance."
   exit 1
 fi
-npm run build
+if [[ "${1:-}" != "--built" ]]; then npm run build; fi
 node server/index.js &
 server_pid=$!
 trap 'kill "$server_pid" 2>/dev/null || true' EXIT

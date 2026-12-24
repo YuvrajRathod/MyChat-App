@@ -12,7 +12,7 @@ cp -n .env.example .env
 npm start
 ```
 
-Open [MyChat](http://localhost:3001). On macOS, double-click `Start-MyChat.command` to start the app or reopen a running instance. Keep its Terminal window open. Press Control+C to stop a server you started. For a frontend-only demo run `npm run build`, open `preview.html` and select **Try the interactive demo**.
+Open [MyChat](http://localhost:3001). On macOS, double-click `Start-MyChat.command` to start the app or reopen a running instance. To activate backend updates, double-click `Restart-MyChat.command`. It checks the existing listener, builds the client and restarts the app on the configured port. Keep its Terminal window open. Press Control+C to stop a server you started. For a frontend-only demo run `npm run build`, open `preview.html` and select **Try the interactive demo**.
 
 The default Google web client belongs to the original project. For a separate installation set `GOOGLE_CLIENT_ID` to your own web client ID in `.env`. Register the exact JavaScript origin `http://localhost:3001`. Changing the port or hostname changes the origin. Google login needs internet access. The server caches public verification keys until they expire. Sign in with separate browser profiles for two accounts.
 
