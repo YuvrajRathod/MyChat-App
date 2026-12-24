@@ -47,12 +47,22 @@ export async function google(token, client) {
         createPublicKey({ key, format: 'jwk' }),
         Buffer.from(s, 'base64url'),
       ),
+    'Google could not verify this sign-in. Select your account and try again.',
+    403,
   );
   const data = decode(b);
   check(
+    Number.isFinite(data.exp) && data.exp > Date.now() / 1000,
+    'Google sign-in expired. Choose your account again.',
+    401,
+  );
+  check(
+    data.aud === client,
+    'Google sign-in is configured for a different app. Open http://localhost:3001 and retry.',
+    403,
+  );
+  check(
     ['https://accounts.google.com', 'accounts.google.com'].includes(data.iss) &&
-      data.aud === client &&
-      data.exp > Date.now() / 1000 &&
       data.email_verified === true &&
       /^\d+$/.test(data.sub),
   );

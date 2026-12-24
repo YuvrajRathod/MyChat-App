@@ -977,3 +977,23 @@ nav,
   font-variant-numeric: tabular-nums;
   color: var(--accent);
 }
+.savedAccounts {
+  width: min(100%, 310px);
+  max-height: 24dvh;
+  overflow: auto;
+}
+.savedAccounts button {
+  width: 100%;
+  background: var(--soft);
+  margin-bottom: 6px;
+}
+.signin:has(.savedAccounts) {
+  gap: 10px;
+}
+.signin:has(.savedAccounts) img {
+  width: 90px;
+}
+.modal a.option {
+  color: inherit;
+  text-decoration: none;
+}

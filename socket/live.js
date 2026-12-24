@@ -10,7 +10,7 @@ export function live(http, origin, auth, getRoom, lastSeen) {
   }
   io.use(async (s, next) => {
     try {
-      const session = await auth(s.request);
+      const session = await auth(s.request, s.handshake.auth?.account);
       s.user = session.user;
       s.until = session.until;
       s.sid = session._id;
@@ -22,7 +22,13 @@ export function live(http, origin, auth, getRoom, lastSeen) {
   io.on('connection', (s) => {
     const id = s.user;
     s.join(id);
-    const timer = setTimeout(() => s.disconnect(true), Math.max(1, s.until - Date.now()));
+    let timer;
+    function expire() {
+      const remaining = s.until - Date.now();
+      if (remaining <= 0) return s.disconnect(true);
+      timer = setTimeout(expire, Math.min(remaining, 2147483647));
+    }
+    expire();
     online.add(id);
     io.emit('presence', [...online]);
     s.on('relay', async ({ room, kind, payload } = {}) => {

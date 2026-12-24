@@ -1,6 +1,7 @@
 import express from 'express';
 import { createServer } from 'node:http';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { accountSessions } from './sessions.js';
+import { randomUUID } from 'node:crypto';
 import { ObjectId } from 'mongodb';
 import { fileURLToPath } from 'node:url';
 import { live } from '../socket/live.js';
@@ -8,7 +9,7 @@ import { clean, member, permitted, check, google, fileType } from './rules.js';
 import { ai } from './ai.js';
 
 export async function createApp(db) {
-  const port = Number(process.env.PORT || 3001),
+  const port = 3001,
     origin = 'http://localhost:' + port;
   const client =
     process.env.GOOGLE_CLIENT_ID ||
@@ -51,12 +52,7 @@ export async function createApp(db) {
   });
   app.use(express.static(fileURLToPath(new URL('../public/', import.meta.url))));
   app.use(express.json({ limit: '512kb' }));
-  async function auth(req) {
-    const sid = req.headers.cookie?.match(/(?:^|; *)mychat=([a-f0-9]{64})(?:;|$)/)?.[1];
-    const found = sid && (await sessions.findOne({ _id: sid, until: { $gt: new Date() } }));
-    check(found, 'Sign in again', 401);
-    return found;
-  }
+  const { auth, list, issue } = accountSessions(sessions);
   async function getRoom(room, id, write = false) {
     const r = member(await rooms.findOne({ _id: clean(room, 120) }), id);
     if (write && !r.group) permitted(r, await users.find({ _id: { $in: r.members } }).toArray());
@@ -66,6 +62,16 @@ export async function createApp(db) {
     users.updateOne({ _id: id }, { $set: { seen: Date.now() } }),
   );
   const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
+  app.get(
+    '/accounts',
+    wrap(async (req, res) => {
+      const ids = (await list(req)).map((s) => s.user);
+      const accounts = ids.length
+        ? await users.find({ _id: { $in: ids } }, { projection: { name: 1 } }).toArray()
+        : [];
+      res.json(accounts.map(({ _id, name }) => ({ id: _id, name })));
+    }),
+  );
   app.get('/config', (_, res) => res.json({ client, ice: JSON.parse(process.env.ICE_SERVERS || '[]') }));
   app.post(
     '/login',
@@ -76,10 +82,8 @@ export async function createApp(db) {
         { $set: { picture }, $setOnInsert: { name, blocked: [], prefs: {} } },
         { upsert: true },
       );
-      const sid = randomBytes(32).toString('hex'),
-        maxAge = 604800000;
-      await sessions.insertOne({ _id: sid, user: id, until: new Date(Date.now() + maxAge) });
-      res.cookie('mychat', sid, { httpOnly: true, sameSite: 'strict', maxAge }).json(true);
+      await issue(req, res, id, logout);
+      res.json({ id });
       io.emit('sync');
     }),
   );
@@ -95,7 +99,7 @@ export async function createApp(db) {
     wrap(async (req, res) => {
       await sessions.deleteOne({ _id: req.session._id });
       logout(req.session._id);
-      res.clearCookie('mychat').json(true);
+      res.clearCookie(req.session.cookie).json(true);
     }),
   );
   app.get(

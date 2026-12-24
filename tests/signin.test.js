@@ -30,3 +30,24 @@ test('login retries, reuses fresh keys across restarts, rejects expired cache wh
   await writeFile(file, JSON.stringify({ ...old, until: Date.now() - 1 }));
   await assert.rejects(googleKeys(dir)(), { status: 503 });
 });
+
+test('proactive refresh rotates keys and retains unexpired keys during a network outage', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'mychat-rotation-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const key = generateKeyPairSync('rsa', { modulusLength: 2048 }).publicKey.export({ format: 'jwk' });
+  let kid = 'old';
+  t.mock.method(globalThis, 'fetch', async () => {
+    if (!kid) throw Error('offline');
+    return Response.json(
+      { keys: [{ ...key, kid, alg: 'RS256', use: 'sig' }] },
+      { headers: { 'cache-control': 'max-age=3600' } },
+    );
+  });
+  const get = googleKeys(dir);
+  assert.equal((await get()).keys[0].kid, 'old');
+  kid = 'new';
+  assert.equal((await get(undefined, true)).keys[0].kid, 'new');
+  kid = null;
+  await assert.rejects(get(undefined, true), { status: 503 });
+  assert.equal((await get('new')).keys[0].kid, 'new');
+});

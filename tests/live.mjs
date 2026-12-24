@@ -14,7 +14,7 @@ try {
   const sessions = ids.map((user) => ({
     _id: randomBytes(32).toString('hex'),
     user,
-    until: new Date(Date.now() + 60000),
+    until: new Date(Date.now() + 30 * 86400000),
   }));
   await db
     .collection('people')
@@ -111,6 +111,39 @@ try {
   assert.equal((await req(1, history + '&star=1')).length, 0);
   console.log(
     'PASS membership, edits, search, reactions, private stars, retry, preferences, blocking and deletion',
+  );
+
+  const jar = sessions
+    .slice(0, 2)
+    .map((s) => 'mychat_' + s.user + '=' + s._id)
+    .join('; ');
+  const accountRequest = (id, path, method = 'GET') =>
+    fetch(base + '/' + path, { method, headers: { origin, cookie: jar, 'x-mychat-account': id } });
+  const accounts = await (await accountRequest('101', 'accounts')).json();
+  assert.deepEqual(accounts.map((a) => a.id).sort(), ['101', '202']);
+  for (const id of ['101', '202'])
+    assert.equal((await (await accountRequest(id, 'state')).json()).me._id, id);
+  assert.equal((await accountRequest('303', 'state')).status, 401);
+  const media = await fetch(base + '/media/' + file._id + '?account=202', { headers: { cookie: jar } });
+  assert.equal(media.status, 200);
+  const extra = connect(base, {
+    forceNew: true,
+    transports: ['websocket'],
+    extraHeaders: { origin, cookie: jar },
+    auth: { account: '202' },
+    reconnection: false,
+  });
+  sockets.push(extra);
+  await once(extra, 'connect', { signal: AbortSignal.timeout(4000) });
+  const disconnected = once(extra, 'disconnect', { signal: AbortSignal.timeout(4000) });
+  const loggedOut = await accountRequest('202', 'logout', 'POST');
+  assert.match(loggedOut.headers.get('set-cookie'), /^mychat_202=/);
+  await disconnected;
+  assert.equal((await accountRequest('202', 'state')).status, 401);
+  assert.equal((await accountRequest('101', 'state')).status, 200);
+  assert.equal(sockets[0].connected, true);
+  console.log(
+    'PASS two accounts in one browser, media selection, socket isolation and independent logout',
   );
 } finally {
   sockets.forEach((s) => s.close());

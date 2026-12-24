@@ -6,9 +6,10 @@ if ! command -v node >/dev/null; then
   echo 'Install Node.js 22+ before starting MyChat.'
   exit 1
 fi
-port=$(node -e "require('./server/node_modules/dotenv').config();console.log(process.env.PORT||3001)")
+port=3001
 if lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null; then
   if curl -fsS --max-time 2 "http://localhost:$port/config" | node -e 'const config=JSON.parse(require("fs").readFileSync(0));process.exit(typeof config.client==="string" && Array.isArray(config.ice) ? 0:1)' 2>/dev/null; then
+    node server/cleanup.js
     open "http://localhost:$port"
     exit 0
   fi

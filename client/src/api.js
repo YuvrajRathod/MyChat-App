@@ -1,3 +1,18 @@
+let activeAccount;
+export function selectAccount(id) {
+  activeAccount = id;
+  try {
+    if (id) sessionStorage.setItem('mychat.account', id);
+    else sessionStorage.removeItem('mychat.account');
+  } catch {}
+}
+export function tabAccount() {
+  try {
+    return sessionStorage.getItem('mychat.account');
+  } catch {
+    return null;
+  }
+}
 export async function api(url, data, retry = false) {
   if (window.preview) throw Error('Open the local server for this feature.');
   let r;
@@ -5,7 +20,10 @@ export async function api(url, data, retry = false) {
     r = await fetch('/' + url, {
       credentials: 'same-origin',
       method: data ? 'POST' : 'GET',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(activeAccount ? { 'X-MyChat-Account': activeAccount } : {}),
+      },
       body: data ? JSON.stringify(data) : undefined,
       signal: AbortSignal.timeout(
         url === 'ai' || url.startsWith('transcribe/') ? 95000 : url === 'login' ? 25000 : 15000,
@@ -13,7 +31,13 @@ export async function api(url, data, retry = false) {
     });
   } catch {
     if (retry) return api(url, data);
-    throw Error('Connection lost. Please retry.');
+    throw Error(
+      !navigator.onLine
+        ? 'You are offline. Reconnect and retry.'
+        : url === 'login'
+          ? 'MyChat did not respond. Check that the server is running on localhost:3001 and retry.'
+          : 'Connection lost. Please retry.',
+    );
   }
   if (r.status === 401) window.dispatchEvent(new Event('expired'));
   if (!r.ok) {
@@ -29,6 +53,7 @@ export function upload(room, file, progress) {
     const x = new XMLHttpRequest();
     x.open('POST', '/upload?' + new URLSearchParams({ room, name: file.name }));
     x.setRequestHeader('Content-Type', 'application/octet-stream');
+    if (activeAccount) x.setRequestHeader('X-MyChat-Account', activeAccount);
     x.upload.onprogress = (e) => progress(Math.round((e.loaded / e.total) * 100));
     x.responseType = 'json';
     x.timeout = 60000;
@@ -38,7 +63,8 @@ export function upload(room, file, progress) {
     x.send(file);
   });
 }
-export const media = (f) => f.url || '/media/' + f._id;
+export const media = (f) =>
+  f.url || '/media/' + f._id + (activeAccount ? '?account=' + encodeURIComponent(activeAccount) : '');
 export const uid = () => crypto.randomUUID();
 export const label = (m) =>
   m?.deleted ? 'Message deleted' : m?.text || m?.file?.name || 'Start a conversation';

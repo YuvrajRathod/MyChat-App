@@ -41,10 +41,11 @@ export function googleKeys(dir = directory) {
       if (entry) return entry;
     }
     lastAttempt = Date.now();
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 3; i++) {
+      if (i) await new Promise((resolve) => setTimeout(resolve, i * 350));
       try {
         const r = await fetch('https://www.googleapis.com/oauth2/v3/certs', {
-          signal: AbortSignal.timeout(9000),
+          signal: AbortSignal.timeout(6000),
           redirect: 'error',
         });
         if (!r.ok) throw Error('HTTP ' + r.status);
@@ -61,21 +62,30 @@ export function googleKeys(dir = directory) {
       }
     }
     throw Object.assign(
-      Error('Google verification is temporarily unavailable. Please retry in a moment.'),
+      Error(
+        'MyChat could not refresh Google verification keys after 3 attempts. Check the server connection and retry sign-in.',
+      ),
       { status: 503 },
     );
   }
-  return async function prepare(kid) {
+  return async function prepare(kid, refresh = false) {
     const fresh = cache?.until > Date.now();
-    if (fresh && (!kid || cache.keys.some((k) => k.kid === kid) || Date.now() - lastAttempt < 60000))
+    if (
+      !refresh &&
+      fresh &&
+      (!kid || cache.keys.some((k) => k.kid === kid) || Date.now() - lastAttempt < 60000)
+    )
       return cache;
     if (!loading)
-      loading = load(fresh)
+      loading = load(refresh || fresh)
         .then((entry) => (cache = entry))
         .finally(() => {
           loading = undefined;
         });
-    return loading;
+    const entry = await loading;
+    if (kid && !entry.keys.some((k) => k.kid === kid) && Date.now() - lastAttempt >= 60000)
+      return prepare(kid, true);
+    return entry;
   };
 }
 export const prepareGoogleKeys = googleKeys();

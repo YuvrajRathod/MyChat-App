@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google';
 import { io } from 'socket.io-client';
 import Icon from './icons';
-import { api, modelText, sandbox, media, uid, label, upload } from './api';
+import { api, selectAccount, tabAccount, modelText, sandbox, media, uid, label, upload } from './api';
 import { useCall } from './calls';
 
 const storage = (() => {
@@ -122,7 +122,10 @@ function App() {
   const [signStatus, setSignStatus] = useState(''),
     [signError, setSignError] = useState(''),
     [checking, setChecking] = useState(false);
+  const [accounts, setAccounts] = useState([]);
+  const chooser = new URLSearchParams(location.search).has('accounts');
   const alternate = new URLSearchParams(window.location.search).get('signin') === 'browser';
+  const retryCredential = useRef(null);
   const authTimer = useRef(),
     signing = useRef(false);
   function loginError(message) {
@@ -133,6 +136,7 @@ function App() {
   function waiting() {
     clearTimeout(authTimer.current);
     setSignError('');
+    retryCredential.current = null;
     setSignStatus('Continue in the Google window…');
     authTimer.current = setTimeout(
       () => loginError('Google did not return a result. Try the other sign-in option below.'),
@@ -141,19 +145,29 @@ function App() {
   }
   async function login({ credential }) {
     if (signing.current) return;
-    clearTimeout(authTimer.current);
     signing.current = true;
+    clearTimeout(authTimer.current);
+    retryCredential.current = null;
     setChecking(true);
     setSignError('');
     setSignStatus('Verifying your Google account…');
     let accepted = false;
     try {
-      await api('login', { token: credential });
+      const account = await api('login', { token: credential });
+      selectAccount(account.id);
+      history.replaceState(null, '', '/');
       accepted = true;
       setSignStatus('Opening chats…');
       await refresh();
       setSignStatus('');
     } catch (e) {
+      if (!accepted && e.status === 503) {
+        retryCredential.current = { credential, until: Date.now() + 60000 };
+        const pending = retryCredential.current;
+        setTimeout(() => {
+          if (retryCredential.current === pending) retryCredential.current = null;
+        }, 60000);
+      }
       loginError(
         accepted && e.status === 401
           ? 'Your session cookie was not saved. Open MyChat in a regular Chrome window and try again.'
@@ -174,6 +188,13 @@ function App() {
   }
   function expire() {
     revision.current++;
+    selectAccount(null);
+    presence([]);
+    setAccounts([]);
+    if (!window.preview)
+      api('accounts')
+        .then(setAccounts)
+        .catch(() => {});
     setData(null);
     setDemo(null);
     setSocket(null);
@@ -190,7 +211,7 @@ function App() {
         last.current[r._id] &&
         last.current[r._id] !== m._id &&
         document.hidden &&
-        storage.notify === 'yes' &&
+        storage['notify.' + next.me._id] === 'yes' &&
         !next.me.prefs[r._id]?.muted &&
         m.sender !== next.me._id &&
         window.Notification?.permission === 'granted'
@@ -205,12 +226,21 @@ function App() {
   useEffect(() => {
     window.addEventListener('expired', expire);
     if (!window.preview)
-      api('config')
-        .then(async (c) => {
-          try {
-            await refresh();
-          } finally {
-            configure(c);
+      Promise.all([api('config', undefined, true), api('accounts', undefined, true)])
+        .then(async ([c, saved]) => {
+          configure(c);
+          setAccounts(saved);
+          const previous = tabAccount();
+          const selected =
+            saved.find((a) => a.id === previous) || (!previous && saved.length === 1 ? saved[0] : null);
+          if (!chooser && selected) {
+            selectAccount(selected.id);
+            setChecking(true);
+            try {
+              await refresh();
+            } finally {
+              setChecking(false);
+            }
           }
         })
         .catch((e) => {
@@ -218,6 +248,7 @@ function App() {
         });
     return () => {
       clearTimeout(authTimer.current);
+      retryCredential.current = null;
       window.removeEventListener('expired', expire);
     };
   }, []);
@@ -225,7 +256,11 @@ function App() {
   const [online, presence] = useState([]);
   useEffect(() => {
     if (!id || demo) return;
-    const s = io();
+    const s = io({ auth: { account: id } });
+    const restore = (event) => {
+      if (event.persisted) location.reload();
+    };
+    window.addEventListener('pageshow', restore);
     setSocket(s);
     let queued;
     const sync = () => {
@@ -253,6 +288,7 @@ function App() {
     return () => {
       clearTimeout(queued);
       s.disconnect();
+      window.removeEventListener('pageshow', restore);
       window.removeEventListener('online', sync);
     };
   }, [id, demo]);
@@ -320,8 +356,38 @@ function App() {
             </div>
             <div className="signin">
               <img src={logo} alt="MyChat" />
-              <h2>Welcome to MyChat</h2>
-              <p>Sign in to pick up your conversations.</p>
+              <h2>{accounts.length ? 'Switch account' : 'Welcome to MyChat'}</h2>
+              <p>
+                {accounts.length
+                  ? 'Choose an account or sign in with another.'
+                  : 'Sign in to pick up your conversations.'}
+              </p>
+              {!!accounts.length && (
+                <div className="savedAccounts">
+                  {accounts.map((a) => (
+                    <button
+                      type="button"
+                      className="option"
+                      disabled={checking}
+                      key={a.id}
+                      onClick={() => {
+                        selectAccount(a.id);
+                        location.replace('/');
+                      }}
+                    >
+                      <Avatar name={a.name} />
+                      <span className="grow">
+                        <b>{a.name}</b>
+                        <small>Saved account · {a.id.slice(-4)}</small>
+                      </span>
+                      <Icon name="ArrowForward" />
+                    </button>
+                  ))}
+                </div>
+              )}
+              {!window.preview && config.client && (
+                <small>Stays signed in for up to 30 days. Log out on shared devices.</small>
+              )}
               {config.client && (
                 <GoogleOAuthProvider
                   clientId={config.client}
@@ -347,11 +413,23 @@ function App() {
               {signStatus && <div role="status">{signStatus}</div>}
               {signError && (
                 <div role="alert" className="loginError">
-                  {signError} <button onClick={() => location.reload()}>Reload</button>
+                  {signError}{' '}
+                  <button
+                    onClick={() => {
+                      const saved = retryCredential.current;
+                      if (saved?.until > Date.now()) login(saved);
+                      else location.reload();
+                    }}
+                  >
+                    Retry
+                  </button>
                 </div>
               )}
               {config.client && !checking && (
-                <a className="switchLogin" href={alternate ? '/' : '/?signin=browser'}>
+                <a
+                  className="switchLogin"
+                  href={alternate ? '/?accounts=1' : '/?accounts=1&signin=browser'}
+                >
                   {alternate ? 'Use Google popup instead' : 'Having trouble? Try browser sign-in'}
                 </a>
               )}
@@ -368,10 +446,15 @@ function App() {
         </main>
       ) : (
         <Home
+          key={id}
           {...{ data, demo, theme, action, socket, online, config, fail, connected }}
           logout={async () => {
-            if (!demo) await api('logout');
-            else for (const m of demo.posts) if (m.file?.url) URL.revokeObjectURL(m.file.url);
+            if (!demo) {
+              await api('logout');
+              selectAccount(null);
+              location.replace('/?accounts=1');
+              return;
+            } else for (const m of demo.posts) if (m.file?.url) URL.revokeObjectURL(m.file.url);
             expire();
           }}
         />
@@ -1109,17 +1192,25 @@ function Home({ data, demo, theme, action, socket, online, config, fail, connect
               {!demo &&
                 option(
                   'alerts',
-                  storage.notify === 'yes' ? 'Disable notifications' : 'Enable notifications',
+                  storage['notify.' + id] === 'yes' ? 'Disable notifications' : 'Enable notifications',
                   'NotificationsOff',
                   async () => {
                     if (!window.Notification) return fail('Notifications unavailable');
-                    if (storage.notify === 'yes') storage.notify = 'no';
+                    if (storage['notify.' + id] === 'yes') storage['notify.' + id] = 'no';
                     else if ((await Notification.requestPermission()) === 'granted')
-                      storage.notify = 'yes';
+                      storage['notify.' + id] = 'yes';
                     else return fail('Notification permission denied');
                     close();
                   },
                 )}
+              {!demo &&
+                option('accounts', 'Switch account', 'Settings', () => location.assign('/?accounts=1'))}
+              {!demo && (
+                <a className="option" href="/?accounts=1" target="_blank" rel="noopener">
+                  <Icon name="Add" />
+                  Add account in a new tab
+                </a>
+              )}
               {option('exit', demo ? 'Exit demo' : 'Log out', 'Logout', logout)}
             </>
           )}

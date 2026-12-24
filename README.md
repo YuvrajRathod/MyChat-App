@@ -12,9 +12,13 @@ cp -n .env.example .env
 npm start
 ```
 
-Open [MyChat](http://localhost:3001). On macOS, double-click `Start-MyChat.command` to start the app or reopen a running instance. To activate backend updates, double-click `Restart-MyChat.command`. It checks the existing listener, builds the client and restarts the app on the configured port. Keep its Terminal window open. Press Control+C to stop a server you started. For a frontend-only demo run `npm run build`, open `preview.html` and select **Try the interactive demo**.
+Open [MyChat](http://localhost:3001). On macOS, double-click `Start-MyChat.command` to start the app or reopen a running instance. To activate backend updates, double-click `Restart-MyChat.command`. It checks the existing listener, builds the client and restarts the app on port 3001. Keep its Terminal window open. Press Control+C to stop a server you started. For a frontend-only demo run `npm run build`, open `preview.html` and select **Try the interactive demo**.
 
-The default Google web client belongs to the original project. For a separate installation set `GOOGLE_CLIENT_ID` to your own web client ID in `.env`. Register the exact JavaScript origin `http://localhost:3001`. Changing the port or hostname changes the origin. Google login needs internet access. The server caches public verification keys until they expire. Sign in with separate browser profiles for two accounts.
+The default Google web client belongs to the original project. For a separate installation set `GOOGLE_CLIENT_ID` to your own web client ID in `.env`. Register the exact JavaScript origin `http://localhost:3001`. Changing the port or hostname changes the origin. Google login needs internet access. The server refreshes public verification keys before expiry and retries temporary failures. It rejects expired keys. On macOS, startup checks for older MyChat processes on ports 3000 and 3002. Only verified local MyChat instances are stopped.
+
+### Accounts on this device
+
+Open **Settings → Switch account** to select a saved account or sign in with another Google account. **Add account in a new tab** keeps the current chat open. Each tab selects its own account. Switching in the same tab clears drafts and leaves calls. Sessions created after the update last up to 30 days. Existing sessions retain their original expiry until the next sign-in. Log out of each account on shared devices. Anyone using the same browser profile can choose a saved account. Use separate browser profiles for separate people.
 
 ## Chat and calls
 

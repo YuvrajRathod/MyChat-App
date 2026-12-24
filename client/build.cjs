@@ -34,7 +34,8 @@ webpack(
       '<!doctype html><html lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"><title>MyChat</title><style>' +
       read('theme.css') +
       '</style><div id="root"></div><script src="app.js"></script></html>';
-    fs.writeFileSync(path.join(output, 'index.html'), html);
+    const canonical = `<script>if(location.hostname==='localhost'&&['3000','3002'].includes(location.port)){location.replace('http://localhost:3001/'+(new URLSearchParams(location.search).get('signin')==='browser'?'?signin=browser':''))}</script>`;
+    fs.writeFileSync(path.join(output, 'index.html'), html.replace('<title>', canonical + '<title>'));
     const logo =
       'data:image/png;base64,' + fs.readFileSync(path.join(output, 'logo.png')).toString('base64');
     fs.writeFileSync(

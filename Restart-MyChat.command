@@ -2,7 +2,7 @@
 set -eu
 cd "${0:A:h}"
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/sbin:$PATH"
-port=$(node -e "require('./server/node_modules/dotenv').config();console.log(process.env.PORT||3001)")
+port=3001
 listener() { lsof -nP -t -iTCP:"$port" -sTCP:LISTEN 2>/dev/null || true; }
 pid=$(listener)
 if [[ -n "$pid" ]]; then

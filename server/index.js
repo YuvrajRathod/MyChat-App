@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { cleanup } from './cleanup.js';
 import { prepareGoogleKeys } from './google-keys.js';
 import { MongoClient } from 'mongodb';
 import { createApp } from './app.js';
@@ -13,16 +14,21 @@ try {
     console.error(err.message);
     process.exit(1);
   });
-  function preload() {
-    prepareGoogleKeys()
+  function preload(force = false) {
+    prepareGoogleKeys(undefined, force)
       .then(({ until }) => {
         console.log('Google verification ready until', new Date(until).toISOString());
-        setTimeout(preload, Math.max(1000, until - Date.now() + 10)).unref();
+        const ttl = until - Date.now();
+        const lead = ttl > 60000 ? Math.min(300000, ttl / 5) : 0;
+        setTimeout(() => preload(true), Math.max(1000, ttl - lead)).unref();
       })
-      .catch(() => setTimeout(preload, 60000).unref());
+      .catch(() => setTimeout(() => preload(true), 30000).unref());
   }
   preload();
-  http.listen(port, '127.0.0.1', () => console.log('MyChat ready at ' + origin));
+  http.listen(port, '127.0.0.1', () => {
+    console.log('MyChat ready at ' + origin);
+    cleanup().catch(() => console.warn('Legacy port check unavailable'));
+  });
 } catch (err) {
   console.error('MyChat startup failed. Check MongoDB and your local configuration.', err.message);
   process.exit(1);
