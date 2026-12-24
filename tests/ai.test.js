@@ -27,3 +27,14 @@ test('AI request formats with a simulated local model', async (t) => {
   );
   assert.match(requests.at(-1)[0], /\/api\/embed$/);
 });
+
+test('model formatting keeps drafts readable and leaves search results untouched', async () => {
+  const { modelText } = await import('../client/src/api.js');
+  assert.equal(
+    modelText('Grammar', '{"request":"She has a meeting.","transcript":""}'),
+    'She has a meeting.',
+  );
+  assert.equal(modelText('Assistant', '{"response":4}'), '4');
+  assert.equal(modelText('Translate', '{"request":"Hindi","transcript":"नमस्ते"}'), 'नमस्ते');
+  assert.equal(modelText('Semantic search', '{"response":4}'), '{"response":4}');
+});

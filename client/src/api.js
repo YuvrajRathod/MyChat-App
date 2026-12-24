@@ -142,3 +142,22 @@ export function sandbox() {
   }
   return { state: { me, rooms, people }, posts, action };
 }
+
+// Some small models echo the prompt envelope instead of returning plain text.
+export function modelText(mode, result) {
+  if (mode === 'Semantic search') return result;
+  const text = result.trim().replace(/^```(?:json)?\s*|\s*```$/gi, '');
+  if (!text.startsWith('{')) return result;
+  try {
+    const data = JSON.parse(text);
+    const value =
+      data.response ??
+      data.answer ??
+      data.translation ??
+      data.reply ??
+      data.summary ??
+      (mode === 'Grammar' ? data.request : data.transcript);
+    if (typeof value === 'number' || (typeof value === 'string' && value.trim())) return String(value);
+  } catch {}
+  return result;
+}

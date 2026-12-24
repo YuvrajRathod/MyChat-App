@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google';
 import { io } from 'socket.io-client';
 import Icon from './icons';
-import { api, sandbox, media, uid, label, upload } from './api';
+import { api, modelText, sandbox, media, uid, label, upload } from './api';
 import { useCall } from './calls';
 
 const storage = (() => {
@@ -713,7 +713,7 @@ function Home({ data, demo, theme, action, socket, online, config, fail, connect
       if (!lines.length && !['Assistant', 'Grammar'].includes(mode))
         throw Error('Open a chat with text messages first.');
       const result = await api('ai', { mode, query: question, lines });
-      if (request === aiRequest.current) output(result);
+      if (request === aiRequest.current) output(modelText(mode, result));
     } catch (error) {
       if (request === aiRequest.current) throw error;
     } finally {

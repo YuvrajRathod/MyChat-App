@@ -11,7 +11,7 @@ cleanup() {
 trap cleanup EXIT
 if ! curl -fsS --max-time 3 http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
   if [[ -x .local/ollama/ollama ]]; then
-    HOME="$PWD/.local" OLLAMA_NO_CLOUD=1 .local/ollama/ollama serve >.local/ollama.log 2>&1 &
+    HOME="$PWD/.local" LLAMA_ARG_DEVICE=none LLAMA_ARG_N_GPU_LAYERS=0 OLLAMA_NO_CLOUD=1 .local/ollama/ollama serve >.local/ollama.log 2>&1 &
   elif command -v ollama >/dev/null; then
     OLLAMA_NO_CLOUD=1 ollama serve >.local/ollama.log 2>&1 &
   else

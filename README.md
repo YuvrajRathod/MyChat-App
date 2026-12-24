@@ -27,7 +27,7 @@ The default Google web client belongs to the original project. For a separate in
 
 Install Ollama or use the workspace copy under `.local/ollama`. On macOS, open `Start-AI.command` in a separate Terminal window. It starts local services when available and downloads missing Ollama models. The initial download is approximately 2.3 GB. With an existing Ollama server, run `npm run ai:setup` instead. Retry the command after a network interruption.
 
-Use the sparkle button in a conversation. **Assistant** and **Grammar** send only the prompt or draft. **Summary**, **Reply**, **Translate** and **Semantic search** use up to the latest 50 loaded text messages matching the current view. The language model receives at most the last 24,000 transcript characters. Review suggestions before sending. Search ranks up to five matches. The assistant is single-turn.
+Use the sparkle button in a conversation. **Assistant** and **Grammar** send only the prompt or draft. **Summary**, **Reply**, **Translate** and **Semantic search** use up to the latest 50 loaded text messages matching the current view. The language model receives at most the last 12,000 transcript characters. Review suggestions before sending. Search ranks up to five matches. The assistant is single-turn.
 
 Voice transcription is optional. With uv and Python 3.12, run the following once to install Faster Whisper and the multilingual tiny model. Relaunch the AI helper or run the second command in its own terminal.
 
@@ -36,7 +36,7 @@ sh server/setup-voice.sh
 .local/voice/bin/python server/voice.py
 ```
 
-The defaults use Ollama on loopback port 11434 and local transcription on port 8080. Changing endpoint URLs can send conversation content or recordings to the configured host. No chats, local models, session data or private configuration are required in Git.
+The workspace launcher uses CPU inference to support sessions without Metal access. The defaults use Ollama on loopback port 11434 and local transcription on port 8080. Changing endpoint URLs can send conversation content or recordings to the configured host. No chats, local models, session data or private configuration are required in Git.
 
 ## Checks
 
